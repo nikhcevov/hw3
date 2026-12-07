@@ -1,0 +1,41 @@
+[project]
+name = "hw3"
+version = "0.1.0"
+description = "ML FastAPI service for customer churn prediction"
+readme = "README.md"
+authors = [
+    { name = "Vladimir Ovechkin", email = "ovchingus@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "joblib>=1.4.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "pydantic-settings>=2.7.0",
+    "python-multipart>=0.0.20",
+    "scikit-learn>=1.6.0",
+    "uvicorn[standard]>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+    "ty>=0.0.1a1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
