@@ -20,6 +20,19 @@
 uv sync
 ```
 
+## Запуск
+
+```bash
+uv run uvicorn main:app --reload
+```
+
+Сервис слушает `http://127.0.0.1:8000`. Проверка:
+
+```bash
+curl http://127.0.0.1:8000/
+# {"message":"ml churn service is running"}
+```
+
 ## Проверки
 
 ```bash
@@ -32,6 +45,7 @@ uv run ty check        # проверка типов
 ## Структура
 
 ```text
+main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
 src/hw3/                 # исходный код пакета
 tests/                   # тесты
