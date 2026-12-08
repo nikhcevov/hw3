@@ -22,8 +22,8 @@ current one is committed.
 - Python 3.13; dependencies and commands via `uv`.
 - Package lives in `src/hw3/`; tests in `tests/`.
 - Training dataset: `data/churn_dataset.csv` (2000 rows, 10 columns).
-- Day 1 service: `uv run uvicorn main:app --reload`; `GET /` returns
-  `{"message": "ml churn service is running"}`.
+- Service: `uv run uvicorn main:app --reload`; `GET /` returns a status message,
+  `POST /predict` echoes a `FeatureVectorChurn`; Swagger UI at `/docs`.
 - Full test suite: `uv run pytest -q`.
 - Lint: `uv run ruff check .`; format: `uv run ruff format .`.
 - Types: `uv run ty check`.

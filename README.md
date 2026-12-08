@@ -10,7 +10,7 @@
 - Python 3.13, управление зависимостями — [uv](https://docs.astral.sh/uv/)
 - FastAPI + Uvicorn
 - pandas, NumPy, scikit-learn, joblib
-- pytest, httpx
+- pytest, httpx2
 - [ruff](https://docs.astral.sh/ruff/) — линтер и форматтер
 - [ty](https://github.com/astral-sh/ty) — type checker
 
@@ -33,6 +33,21 @@ curl http://127.0.0.1:8000/
 # {"message":"ml churn service is running"}
 ```
 
+### Эндпоинты
+
+| Метод | Путь | Назначение |
+| --- | --- | --- |
+| `GET` | `/` | проверка, что сервис запущен |
+| `POST` | `/predict` | принимает `FeatureVectorChurn` и возвращает его же (временный echo) |
+
+Интерактивная документация — `http://127.0.0.1:8000/docs`, OpenAPI — `/openapi.json`.
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"monthly_fee":19.99,"usage_hours":21.48,"support_requests":2,"account_age_months":1,"failed_payments":0,"region":"america","device_type":"mobile","payment_method":"card","autopay_enabled":1}'
+```
+
 ## Проверки
 
 ```bash
@@ -47,7 +62,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # исходный код пакета
+src/hw3/                 # пакет: Pydantic-схемы и будущая ML-логика
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -68,8 +83,10 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 | `autopay_enabled` | автосписание: `0` или `1` |
 | `churn` | целевой признак: `1` — ушёл, `0` — остался |
 
-## План работ
+## Статус
 
-Пока репозиторий только подготовлен: структура, зависимости, датасет и
-инструменты проверки. Реализация сервиса будет идти по [`METHODOLOGY.md`](METHODOLOGY.md):
-требования → план → согласование → TDD по задачам → демо → проверки → итоги.
+- Day 1: приложение FastAPI и `GET /`.
+- Day 2: Pydantic-модели признаков и временный `POST /predict`.
+
+Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
+TDD по задачам → демо → проверки → итоги.

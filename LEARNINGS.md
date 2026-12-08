@@ -35,3 +35,36 @@ and measured results — not a changelog.
 - Add dataset loading and more endpoints only when the next day's spec asks for
   them.
 
+# Day 2 — Pydantic churn models
+
+## Inheritance expresses the dataset contract
+
+- `DatasetRowChurn(FeatureVectorChurn)` adds only `churn`; `model_fields` shows
+  all ten fields without duplication.
+- `FeatureVectorChurn.model_fields` is the authoritative field list; tests compare
+  field names and dumped values, not merely "the model constructs".
+- Pydantic coerces compatible values by default. The spec only asked for types,
+  so Day 2 does not add enums or range constraints.
+
+## FastAPI derives docs from annotations
+
+- `def predict(payload: FeatureVectorChurn) -> FeatureVectorChurn` is enough:
+  FastAPI builds both the request body and the 200 response schema from the same
+  model.
+- `/openapi.json` links both to `#/components/schemas/FeatureVectorChurn`; `/docs`
+  renders the form and "Try it out" from it.
+- Invalid or incomplete JSON is rejected by FastAPI with `422` before the handler.
+
+## Type-checking tests
+
+- Spreading an untyped `dict` (`Model(**DATA)`) makes ty treat every value as a
+  union and report invalid arguments. `Model.model_validate(DATA)` keeps the test
+  behavior while accepting `Any`.
+- Verification: 15 tests green, ruff and ty clean; live checks returned `200` for
+  `/`, `/predict` and `/docs`, and echoed the exact feature vector.
+
+## Next
+
+- Replace the echo with real preprocessing and model calls only when the next
+  spec asks for it.
+
