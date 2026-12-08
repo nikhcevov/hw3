@@ -15,3 +15,10 @@ class FeatureVectorChurn(BaseModel):
 
 class DatasetRowChurn(FeatureVectorChurn):
     churn: int
+
+
+class DatasetInfo(BaseModel):
+    rows: int
+    columns: int
+    features: list[str]
+    churn_distribution: dict[str, int]
