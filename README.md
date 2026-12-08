@@ -39,6 +39,8 @@ curl http://127.0.0.1:8000/
 | --- | --- | --- |
 | `GET` | `/` | проверка, что сервис запущен |
 | `POST` | `/predict` | принимает `FeatureVectorChurn` и возвращает его же (временный echo) |
+| `GET` | `/dataset/preview?n=5` | первые `n` строк датасета как `DatasetRowChurn[]` |
+| `GET` | `/dataset/info` | строки, столбцы, признаки и распределение `churn` |
 
 Интерактивная документация — `http://127.0.0.1:8000/docs`, OpenAPI — `/openapi.json`.
 
@@ -46,6 +48,10 @@ curl http://127.0.0.1:8000/
 curl -X POST http://127.0.0.1:8000/predict \
   -H 'Content-Type: application/json' \
   -d '{"monthly_fee":19.99,"usage_hours":21.48,"support_requests":2,"account_age_months":1,"failed_payments":0,"region":"america","device_type":"mobile","payment_method":"card","autopay_enabled":1}'
+
+curl 'http://127.0.0.1:8000/dataset/preview?n=3'
+curl http://127.0.0.1:8000/dataset/info
+# {"rows":2000,"columns":10,...,"churn_distribution":{"0":1597,"1":403}}
 ```
 
 ## Проверки
@@ -62,7 +68,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # пакет: Pydantic-схемы и будущая ML-логика
+src/hw3/                 # пакет: схемы, загрузка датасета, будущая ML-логика
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -87,6 +93,7 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 
 - Day 1: приложение FastAPI и `GET /`.
 - Day 2: Pydantic-модели признаков и временный `POST /predict`.
+- Day 3: загрузка CSV в `DatasetRowChurn`, `GET /dataset/preview` и `/dataset/info`.
 
 Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
 TDD по задачам → демо → проверки → итоги.

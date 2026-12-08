@@ -68,3 +68,44 @@ and measured results — not a changelog.
 - Replace the echo with real preprocessing and model calls only when the next
   spec asks for it.
 
+# Day 3 — Dataset loading and preview
+
+## CSV is a boundary, so validate at the boundary
+
+- `csv.DictReader` yields strings; `DatasetRowChurn.model_validate(row)` turns
+  them into `float`/`int` and rejects malformed rows with `ValidationError`.
+- A stored `list[DatasetRowChurn]` is enough for 2000 rows and keeps types visible
+  to FastAPI. A DataFrame would be useful for vectorized preprocessing later.
+- The default path comes from `Path(__file__).resolve().parents[2]`, so `uvicorn`
+  and pytest resolve `data/churn_dataset.csv` regardless of the working directory.
+
+## JSON forces string dictionary keys
+
+- `churn` is `0`/`1`, but JSON object keys must be strings, so the response uses
+  `{"0": 1597, "1": 403}`.
+- Keeping both classes in the dictionary (even a zero count) makes the contract
+  stable for clients and future model metrics.
+
+## Serving from real data
+
+- `GET /dataset/preview?n=3` returns models, so OpenAPI documents an array of
+  `DatasetRowChurn` without extra response classes.
+- `n` is validated by FastAPI (`ge=1`): zero and negative values return `422`
+  before the handler runs.
+
+## Demo process management
+
+- `uvicorn --reload` logs "Uvicorn running" before the child app finishes startup;
+  a curl fired on that line can still get connection errors. Wait for an actual
+  `200`, not for the banner.
+- A previous demo's reloader can survive if only the wrapper PID is killed, and
+  then quietly serve later requests. Free the port before the run and kill the
+  whole process group after it.
+- Verification: 28 tests green, ruff and ty clean; live preview returned 3 typed
+  rows, info returned 2000 rows / 10 columns / 1597 and 403, `/docs` returned 200.
+
+## Next
+
+- Move from preview-only data access to train/test preparation when the next
+  spec asks for it.
+

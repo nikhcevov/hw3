@@ -23,7 +23,8 @@ current one is committed.
 - Package lives in `src/hw3/`; tests in `tests/`.
 - Training dataset: `data/churn_dataset.csv` (2000 rows, 10 columns).
 - Service: `uv run uvicorn main:app --reload`; `GET /` returns a status message,
-  `POST /predict` echoes a `FeatureVectorChurn`; Swagger UI at `/docs`.
+  `POST /predict` echoes a `FeatureVectorChurn`, `GET /dataset/preview?n=5` and
+  `GET /dataset/info` read `data/churn_dataset.csv`; Swagger UI at `/docs`.
 - Full test suite: `uv run pytest -q`.
 - Lint: `uv run ruff check .`; format: `uv run ruff format .`.
 - Types: `uv run ty check`.
