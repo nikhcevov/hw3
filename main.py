@@ -1,7 +1,8 @@
 from fastapi import FastAPI, Query
 
-from hw3.dataset import build_dataset_info, load_dataset
-from hw3.schemas import DatasetInfo, DatasetRowChurn, FeatureVectorChurn
+from hw3.dataset import build_dataset_info, load_dataframe, load_dataset
+from hw3.preprocessing import prepare_data, summarize_split
+from hw3.schemas import DatasetInfo, DatasetRowChurn, DatasetSplitInfo, FeatureVectorChurn
 
 app = FastAPI()
 
@@ -24,3 +25,8 @@ def preview_dataset(n: int = Query(default=5, ge=1)) -> list[DatasetRowChurn]:
 @app.get("/dataset/info")
 def read_dataset_info() -> DatasetInfo:
     return build_dataset_info(load_dataset())
+
+
+@app.get("/dataset/split-info")
+def read_split_info() -> DatasetSplitInfo:
+    return summarize_split(prepare_data(load_dataframe()))
