@@ -22,3 +22,13 @@ class DatasetInfo(BaseModel):
     columns: int
     features: list[str]
     churn_distribution: dict[str, int]
+
+
+class SplitPart(BaseModel):
+    rows: int
+    churn_distribution: dict[str, int]
+
+
+class DatasetSplitInfo(BaseModel):
+    train: SplitPart
+    test: SplitPart
