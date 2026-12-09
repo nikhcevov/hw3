@@ -24,7 +24,8 @@ current one is committed.
 - Training dataset: `data/churn_dataset.csv` (2000 rows, 10 columns).
 - Service: `uv run uvicorn main:app --reload`; `GET /` returns a status message,
   `POST /predict` echoes a `FeatureVectorChurn`, `GET /dataset/preview?n=5` and
-  `GET /dataset/info` read `data/churn_dataset.csv`; Swagger UI at `/docs`.
+  `GET /dataset/info` read `data/churn_dataset.csv`, `GET /dataset/split-info`
+  reports the stratified 80/20 split; Swagger UI at `/docs`.
 - Full test suite: `uv run pytest -q`.
 - Lint: `uv run ruff check .`; format: `uv run ruff format .`.
 - Types: `uv run ty check`.

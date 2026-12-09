@@ -41,6 +41,7 @@ curl http://127.0.0.1:8000/
 | `POST` | `/predict` | принимает `FeatureVectorChurn` и возвращает его же (временный echo) |
 | `GET` | `/dataset/preview?n=5` | первые `n` строк датасета как `DatasetRowChurn[]` |
 | `GET` | `/dataset/info` | строки, столбцы, признаки и распределение `churn` |
+| `GET` | `/dataset/split-info` | размеры train/test и распределение `churn` в каждом |
 
 Интерактивная документация — `http://127.0.0.1:8000/docs`, OpenAPI — `/openapi.json`.
 
@@ -52,7 +53,21 @@ curl -X POST http://127.0.0.1:8000/predict \
 curl 'http://127.0.0.1:8000/dataset/preview?n=3'
 curl http://127.0.0.1:8000/dataset/info
 # {"rows":2000,"columns":10,...,"churn_distribution":{"0":1597,"1":403}}
+curl http://127.0.0.1:8000/dataset/split-info
+# {"train":{"rows":1600,...,"1":322},"test":{"rows":400,...,"1":81}}
 ```
+
+### Подготовка данных
+
+`src/hw3/preprocessing.py` выделяет X/y, делит данные 80/20 со `stratify=y`
+(`random_state=42`) и заполняет пропуски статистиками train-части: медианой для
+числовых колонок и модой для категориальных. Строки без `churn` отбрасываются.
+
+- Числовые признаки: `monthly_fee`, `usage_hours`, `support_requests`,
+  `account_age_months`, `failed_payments`, `autopay_enabled`.
+- Категориальные признаки: `region`, `device_type`, `payment_method`.
+- Целевой признак: `churn`.
+- `autopay_enabled` — числовой бинарный признак (`0`/`1`).
 
 ## Проверки
 
@@ -68,7 +83,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # пакет: схемы, загрузка датасета, будущая ML-логика
+src/hw3/                 # пакет: схемы, датасет, preprocessing, будущая ML-логика
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -94,6 +109,7 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 - Day 1: приложение FastAPI и `GET /`.
 - Day 2: Pydantic-модели признаков и временный `POST /predict`.
 - Day 3: загрузка CSV в `DatasetRowChurn`, `GET /dataset/preview` и `/dataset/info`.
+- Day 4: pandas-preprocessing, импутация по train и стратифицированный split 80/20.
 
 Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
 TDD по задачам → демо → проверки → итоги.

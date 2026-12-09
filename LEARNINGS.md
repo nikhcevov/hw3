@@ -109,3 +109,47 @@ and measured results — not a changelog.
 - Move from preview-only data access to train/test preparation when the next
   spec asks for it.
 
+# Day 4 — Preprocessing and train/test split
+
+## Two representations, two jobs
+
+- `load_dataset()` → `list[DatasetRowChurn]` is the API boundary: validation and
+  OpenAPI schemas come from the model.
+- `load_dataframe()` → `pandas.DataFrame` is the ML boundary: dtypes, NaN-aware
+  operations and scikit-learn interoperability.
+- Keeping both is deliberate. Converting models to a DataFrame for every split
+  would add work without changing the result.
+
+## Missing values without leakage
+
+- Features are imputed with train-only statistics: median for numeric columns,
+  mode for categorical ones; test gets the same fill values.
+- Fitting imputation on the full frame before splitting would leak test
+  distribution into training.
+- Rows with a missing `churn` are dropped, not imputed: a synthetic label teaches
+  the model noise.
+- The dataset has no missing values, so tests inject `NaN` to keep the path
+  exercised.
+
+## Stratification
+
+- `train_test_split(..., test_size=0.2, random_state=42, stratify=y)` gives
+  1600 train and 400 test rows.
+- Full churn share is 20.15%; train is 20.125%, test is 20.25%.
+- Class counts are 1278/322 in train and 319/81 in test; without stratification
+  the smaller class can drift between splits.
+
+## Feature taxonomy
+
+- Numeric: `monthly_fee`, `usage_hours`, `support_requests`,
+  `account_age_months`, `failed_payments`, `autopay_enabled`.
+- Categorical: `region`, `device_type`, `payment_method`.
+- `autopay_enabled` is a 0/1 numeric flag, so it needs no categorical encoding
+  at this stage.
+
+## Verification
+
+- 40 tests green, ruff and ty clean.
+- Live `/dataset/split-info` returned 1600/400 with the distributions above,
+  and `/docs` returned `200`.
+
