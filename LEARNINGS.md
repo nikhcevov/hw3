@@ -153,3 +153,46 @@ and measured results — not a changelog.
 - Live `/dataset/split-info` returned 1600/400 with the distributions above,
   and `/docs` returned `200`.
 
+# Day 5 — Baseline churn model
+
+## Pipeline is the unit of deployment
+
+- `Pipeline(ColumnTransformer(...), LogisticRegression(...))` fits preprocessing
+  and model together; Day 6 can save and load one object.
+- Numeric: median imputer → `StandardScaler`. Categorical: most-frequent imputer
+  → `OneHotEncoder(handle_unknown="ignore")`.
+- `handle_unknown="ignore"` means a new `region`/`device_type`/`payment_method`
+  value cannot crash prediction.
+
+## Accuracy lies on imbalanced data
+
+- `churn=1` is 20.15% of the data; predicting `0` for everyone already gives
+  about 79.75% accuracy on the test set.
+- Default `LogisticRegression`: accuracy 78.75%, F1 4.49% — it found only 2 of
+  81 churners.
+- With `class_weight="balanced"`: accuracy 59.0%, F1 35.4%; confusion matrix
+  `[[191, 128], [36, 45]]`.
+- The balanced model is more useful for churn, but its accuracy looks worse.
+  Positive-class F1 and the confusion matrix matter more than accuracy alone.
+
+## Fit boundaries
+
+- All preprocessing is fitted inside the pipeline on `X_train` only; evaluation
+  uses the deterministic Day 4 test split.
+- `prepare_data` runs in both train and evaluate; `random_state=42` makes the
+  split identical. A future API could pass one split object to both.
+- F1 is explicitly `pos_label=1`; macro-F1 would quietly mix in the majority
+  class and hide the churn performance.
+
+## API errors
+
+- Missing CSV → `404 "Dataset not found"`; empty DataFrame → `400 "Dataset is empty"`.
+- A `ValueError` from sklearn (for example, a single-class dataset) is converted
+  to `400` at the API boundary instead of leaking a traceback.
+
+## Verification
+
+- 50 tests green, ruff and ty clean.
+- Two live `POST /model/train` calls returned identical
+  `{"accuracy":0.59,"f1":0.3543307086614173}`; `/docs` returned `200`.
+

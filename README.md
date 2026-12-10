@@ -42,6 +42,7 @@ curl http://127.0.0.1:8000/
 | `GET` | `/dataset/preview?n=5` | первые `n` строк датасета как `DatasetRowChurn[]` |
 | `GET` | `/dataset/info` | строки, столбцы, признаки и распределение `churn` |
 | `GET` | `/dataset/split-info` | размеры train/test и распределение `churn` в каждом |
+| `POST` | `/model/train` | обучает baseline-модель и возвращает accuracy/F1 на test |
 
 Интерактивная документация — `http://127.0.0.1:8000/docs`, OpenAPI — `/openapi.json`.
 
@@ -55,6 +56,8 @@ curl http://127.0.0.1:8000/dataset/info
 # {"rows":2000,"columns":10,...,"churn_distribution":{"0":1597,"1":403}}
 curl http://127.0.0.1:8000/dataset/split-info
 # {"train":{"rows":1600,...,"1":322},"test":{"rows":400,...,"1":81}}
+curl -X POST http://127.0.0.1:8000/model/train
+# {"accuracy":0.59,"f1":0.3543307086614173}
 ```
 
 ### Подготовка данных
@@ -68,6 +71,20 @@ curl http://127.0.0.1:8000/dataset/split-info
 - Категориальные признаки: `region`, `device_type`, `payment_method`.
 - Целевой признак: `churn`.
 - `autopay_enabled` — числовой бинарный признак (`0`/`1`).
+
+### Модель
+
+`src/hw3/training.py` собирает единый `Pipeline`:
+
+- числовые признаки: `SimpleImputer(median)` → `StandardScaler`;
+- категориальные признаки: `SimpleImputer(most_frequent)` →
+  `OneHotEncoder(handle_unknown="ignore")`;
+- классификатор: `LogisticRegression(class_weight="balanced", random_state=42)`.
+
+`POST /model/train` обучает pipeline на train-части и считает `accuracy` и `f1`
+для класса `churn=1` на test. Baseline: accuracy ≈ `0.59`, F1 ≈ `0.35`.
+Accuracy ниже доли класса `0` (≈ `0.80`), потому что balanced-модель учится
+находить отток; для несбалансированных данных accuracy сама по себе обманчива.
 
 ## Проверки
 
@@ -83,7 +100,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # пакет: схемы, датасет, preprocessing, будущая ML-логика
+src/hw3/                 # пакет: схемы, датасет, preprocessing и ML-pipeline
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -110,6 +127,7 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 - Day 2: Pydantic-модели признаков и временный `POST /predict`.
 - Day 3: загрузка CSV в `DatasetRowChurn`, `GET /dataset/preview` и `/dataset/info`.
 - Day 4: pandas-preprocessing, импутация по train и стратифицированный split 80/20.
+- Day 5: LogisticRegression pipeline (scaling + one-hot) и `POST /model/train`.
 
 Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
 TDD по задачам → демо → проверки → итоги.
