@@ -32,3 +32,8 @@ class SplitPart(BaseModel):
 class DatasetSplitInfo(BaseModel):
     train: SplitPart
     test: SplitPart
+
+
+class ModelMetrics(BaseModel):
+    accuracy: float
+    f1: float
