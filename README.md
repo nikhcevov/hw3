@@ -42,7 +42,8 @@ curl http://127.0.0.1:8000/
 | `GET` | `/dataset/preview?n=5` | первые `n` строк датасета как `DatasetRowChurn[]` |
 | `GET` | `/dataset/info` | строки, столбцы, признаки и распределение `churn` |
 | `GET` | `/dataset/split-info` | размеры train/test и распределение `churn` в каждом |
-| `POST` | `/model/train` | обучает baseline-модель и возвращает accuracy/F1 на test |
+| `POST` | `/model/train` | обучает baseline-модель, сохраняет её и возвращает accuracy/F1 |
+| `GET` | `/model/status` | обучена ли модель, время обучения и метрики |
 
 Интерактивная документация — `http://127.0.0.1:8000/docs`, OpenAPI — `/openapi.json`.
 
@@ -58,6 +59,8 @@ curl http://127.0.0.1:8000/dataset/split-info
 # {"train":{"rows":1600,...,"1":322},"test":{"rows":400,...,"1":81}}
 curl -X POST http://127.0.0.1:8000/model/train
 # {"accuracy":0.59,"f1":0.3543307086614173}
+curl http://127.0.0.1:8000/model/status
+# {"trained":true,"trained_at":"...","metrics":{"accuracy":0.59,"f1":0.354...}}
 ```
 
 ### Подготовка данных
@@ -86,6 +89,17 @@ curl -X POST http://127.0.0.1:8000/model/train
 Accuracy ниже доли класса `0` (≈ `0.80`), потому что balanced-модель учится
 находить отток; для несбалансированных данных accuracy сама по себе обманчива.
 
+### Сохранение модели
+
+После успешного обучения `POST /model/train` сохраняет артефакт в
+`models/churn_model.joblib` (каталог в `.gitignore`). Внутри — pipeline, метрики
+и время обучения в UTC.
+
+При старте приложение через lifespan загружает артефакт в модульный реестр.
+Отсутствующий, битый или чужой файл не роняет сервис: в лог пишется warning,
+а модель считается незагруженной. `GET /model/status` показывает состояние,
+время последнего обучения и метрики, сохранённые вместе с моделью.
+
 ## Проверки
 
 ```bash
@@ -100,7 +114,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # пакет: схемы, датасет, preprocessing и ML-pipeline
+src/hw3/                 # пакет: схемы, датасет, ML-pipeline, model store
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -128,6 +142,7 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 - Day 3: загрузка CSV в `DatasetRowChurn`, `GET /dataset/preview` и `/dataset/info`.
 - Day 4: pandas-preprocessing, импутация по train и стратифицированный split 80/20.
 - Day 5: LogisticRegression pipeline (scaling + one-hot) и `POST /model/train`.
+- Day 6: joblib-сохранение модели, загрузка при старте и `GET /model/status`.
 
 Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
 TDD по задачам → демо → проверки → итоги.

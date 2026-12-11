@@ -196,3 +196,40 @@ and measured results — not a changelog.
 - Two live `POST /model/train` calls returned identical
   `{"accuracy":0.59,"f1":0.3543307086614173}`; `/docs` returned `200`.
 
+# Day 6 — Model persistence
+
+## Save the artifact, not just the estimator
+
+- A joblib pipeline alone would lose the metrics and training time on restart.
+  `ModelArtifact` bundles the pipeline, `ModelMetrics` and a UTC `trained_at`.
+- The artifact lives at `models/churn_model.joblib` and is gitignored; it is
+  runtime state, not source code.
+- `load_churn_model` checks `isinstance(artifact, ModelArtifact)`, so a wrong or
+  stale pickle fails loudly instead of producing a confusing attribute error.
+- joblib/pickle can execute arbitrary code: only load trusted local artifacts.
+
+## Startup lifecycle
+
+- A small module registry holds the current artifact; FastAPI lifespan loads the
+  saved file when the process starts.
+- A missing file is normal. A corrupt or foreign file logs a warning and leaves
+  the registry empty, so the service still starts and reports `trained=false`.
+- `TestClient` must be used as a context manager (`with TestClient(app)`) to run
+  lifespan. A module-level client sends requests without running startup, which
+  would let a startup test pass or fail for the wrong reason.
+
+## New side effects break old tests
+
+- Adding persistence to `POST /model/train` made the existing Day 5 API tests
+  write `models/churn_model.joblib` into the real repository during test runs.
+- Fixed with an autouse fixture that redirects `DEFAULT_MODEL_PATH` to `tmp_path`
+  and resets the registry. Any new filesystem side effect in an endpoint needs
+  isolation in every older test that calls that endpoint.
+
+## Restart proof
+
+- First process: status `trained=false`, train → `trained=true`, artifact 5437 B.
+- After stopping the reloader and starting a new uvicorn process, status was
+  byte-identical: same `trained_at` (`2026-12-11T13:31:03.419275Z`) and metrics.
+- 65 tests green, ruff and ty clean; `/docs` returned `200`.
+

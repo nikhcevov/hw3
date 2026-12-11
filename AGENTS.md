@@ -22,11 +22,13 @@ current one is committed.
 - Python 3.13; dependencies and commands via `uv`.
 - Package lives in `src/hw3/`; tests in `tests/`.
 - Training dataset: `data/churn_dataset.csv` (2000 rows, 10 columns).
+- Model artifact: `models/churn_model.joblib` (gitignored); loaded at startup.
 - Service: `uv run uvicorn main:app --reload`; `GET /` returns a status message,
   `POST /predict` echoes a `FeatureVectorChurn`, `GET /dataset/preview?n=5` and
   `GET /dataset/info` read `data/churn_dataset.csv`, `GET /dataset/split-info`
-  reports the stratified 80/20 split, `POST /model/train` fits the baseline
-  pipeline and returns accuracy/F1; Swagger UI at `/docs`.
+  reports the stratified 80/20 split, `POST /model/train` fits and saves the
+  baseline pipeline, `GET /model/status` reports its state and metrics; Swagger
+  UI at `/docs`.
 - Full test suite: `uv run pytest -q`.
 - Lint: `uv run ruff check .`; format: `uv run ruff format .`.
 - Types: `uv run ty check`.
