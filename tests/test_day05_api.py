@@ -1,7 +1,12 @@
+from collections.abc import Iterator
+from pathlib import Path
+
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
 from hw3.dataset import load_dataframe
+from hw3.model_registry import clear_current_model
 from hw3.training import evaluate_churn_model, train_churn_model
 from main import app
 
@@ -18,6 +23,14 @@ PREDICT_PAYLOAD = {
     "payment_method": "card",
     "autopay_enabled": 1,
 }
+
+
+@pytest.fixture(autouse=True)
+def isolated_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setattr("hw3.model_store.DEFAULT_MODEL_PATH", tmp_path / "churn_model.joblib")
+    clear_current_model()
+    yield
+    clear_current_model()
 
 
 def test_train_returns_metrics() -> None:
