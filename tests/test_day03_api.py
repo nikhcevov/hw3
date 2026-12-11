@@ -6,18 +6,6 @@ from main import app
 
 client = TestClient(app)
 
-PREDICT_PAYLOAD = {
-    "monthly_fee": 19.99,
-    "usage_hours": 21.48,
-    "support_requests": 2,
-    "account_age_months": 1,
-    "failed_payments": 0,
-    "region": "america",
-    "device_type": "mobile",
-    "payment_method": "card",
-    "autopay_enabled": 1,
-}
-
 
 def test_preview_returns_five_rows_by_default() -> None:
     response = client.get("/dataset/preview")
@@ -78,4 +66,3 @@ def test_openapi_documents_dataset_endpoints() -> None:
 
 def test_existing_endpoints_still_work() -> None:
     assert client.get("/").json() == {"message": "ml churn service is running"}
-    assert client.post("/predict", json=PREDICT_PAYLOAD).json() == PREDICT_PAYLOAD

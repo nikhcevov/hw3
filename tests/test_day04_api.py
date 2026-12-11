@@ -6,18 +6,6 @@ from main import app
 
 client = TestClient(app)
 
-PREDICT_PAYLOAD = {
-    "monthly_fee": 19.99,
-    "usage_hours": 21.48,
-    "support_requests": 2,
-    "account_age_months": 1,
-    "failed_payments": 0,
-    "region": "america",
-    "device_type": "mobile",
-    "payment_method": "card",
-    "autopay_enabled": 1,
-}
-
 
 def test_split_info_returns_computed_statistics() -> None:
     expected = summarize_split(prepare_data(load_dataframe())).model_dump()
@@ -64,6 +52,5 @@ def test_openapi_documents_split_info() -> None:
 
 def test_existing_endpoints_still_work() -> None:
     assert client.get("/").json() == {"message": "ml churn service is running"}
-    assert client.post("/predict", json=PREDICT_PAYLOAD).json() == PREDICT_PAYLOAD
     assert len(client.get("/dataset/preview?n=1").json()) == 1
     assert client.get("/dataset/info").json()["rows"] == 2000

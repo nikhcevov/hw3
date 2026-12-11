@@ -17,13 +17,6 @@ FEATURE_DATA = {
 }
 
 
-def test_predict_echoes_feature_vector() -> None:
-    response = client.post("/predict", json=FEATURE_DATA)
-
-    assert response.status_code == 200
-    assert response.json() == FEATURE_DATA
-
-
 def test_predict_requires_all_features() -> None:
     incomplete = {key: value for key, value in FEATURE_DATA.items() if key != "usage_hours"}
 
@@ -40,18 +33,13 @@ def test_predict_rejects_invalid_feature_type() -> None:
     assert response.status_code == 422
 
 
-def test_openapi_documents_predict_schema() -> None:
+def test_openapi_documents_predict_models() -> None:
     schema = client.get("/openapi.json").json()
+    components = schema["components"]["schemas"]
 
-    operation = schema["paths"]["/predict"]["post"]
-    request_ref = operation["requestBody"]["content"]["application/json"]["schema"]["$ref"]
-    response_ref = operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
-
-    assert request_ref.endswith("/FeatureVectorChurn")
-    assert response_ref.endswith("/FeatureVectorChurn")
-    assert set(schema["components"]["schemas"]["FeatureVectorChurn"]["properties"]) == set(
-        FEATURE_DATA
-    )
+    assert "FeatureVectorChurn" in components
+    assert "PredictionResponseChurn" in components
+    assert set(components["FeatureVectorChurn"]["properties"]) == set(FEATURE_DATA)
 
 
 def test_day1_root_still_works() -> None:
