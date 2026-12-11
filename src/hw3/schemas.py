@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class FeatureVectorChurn(BaseModel):
@@ -45,3 +45,12 @@ class ModelStatus(BaseModel):
     trained: bool
     trained_at: datetime | None
     metrics: ModelMetrics | None
+
+
+class PredictionResponseChurn(BaseModel):
+    churn: int = Field(
+        description="Predicted churn class: 1 means the customer left, 0 means stayed."
+    )
+    probabilities: dict[str, float] = Field(
+        description='Class probabilities keyed by string label ("0" or "1").'
+    )
