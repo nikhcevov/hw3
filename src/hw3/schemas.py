@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -37,3 +39,9 @@ class DatasetSplitInfo(BaseModel):
 class ModelMetrics(BaseModel):
     accuracy: float
     f1: float
+
+
+class ModelStatus(BaseModel):
+    trained: bool
+    trained_at: datetime | None
+    metrics: ModelMetrics | None

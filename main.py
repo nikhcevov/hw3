@@ -1,6 +1,12 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+
 from fastapi import FastAPI, HTTPException, Query
 
 from hw3.dataset import build_dataset_info, load_dataframe, load_dataset
+from hw3.model_registry import get_current_model, load_model_into_registry, set_current_model
+from hw3.model_store import ModelArtifact, save_churn_model
 from hw3.preprocessing import prepare_data, summarize_split
 from hw3.schemas import (
     DatasetInfo,
@@ -8,10 +14,18 @@ from hw3.schemas import (
     DatasetSplitInfo,
     FeatureVectorChurn,
     ModelMetrics,
+    ModelStatus,
 )
 from hw3.training import evaluate_churn_model, train_churn_model
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+    load_model_into_registry()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/")
@@ -51,9 +65,31 @@ def train_model() -> ModelMetrics:
 
     try:
         pipeline = train_churn_model(frame)
-        return evaluate_churn_model(pipeline, frame)
+        metrics = evaluate_churn_model(pipeline, frame)
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
             detail=f"Dataset cannot be used for training: {exc}",
         ) from exc
+
+    artifact = ModelArtifact(
+        pipeline=pipeline,
+        metrics=metrics,
+        trained_at=datetime.now(UTC),
+    )
+    save_churn_model(artifact)
+    set_current_model(artifact)
+    return metrics
+
+
+@app.get("/model/status")
+def read_model_status() -> ModelStatus:
+    artifact = get_current_model()
+    if artifact is None:
+        return ModelStatus(trained=False, trained_at=None, metrics=None)
+
+    return ModelStatus(
+        trained=True,
+        trained_at=artifact.trained_at,
+        metrics=artifact.metrics,
+    )
