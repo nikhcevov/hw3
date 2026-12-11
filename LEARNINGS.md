@@ -233,3 +233,57 @@ and measured results — not a changelog.
   byte-identical: same `trained_at` (`2026-12-11T13:31:03.419275Z`) and metrics.
 - 65 tests green, ruff and ty clean; `/docs` returned `200`.
 
+# Day 7 — Churn prediction endpoint
+
+## Response shape follows the request
+
+- One JSON object returns one `PredictionResponseChurn`; a JSON array returns an
+  array in the same order. `isinstance(payload, list)` decides the branch.
+- An empty batch returns `[]` without calling sklearn, which would otherwise
+  reject a zero-row frame.
+- The union of `FeatureVectorChurn | list[FeatureVectorChurn]` gives OpenAPI an
+  `anyOf` body and keeps single/batch validation in Pydantic.
+
+## Probabilities come from `predict_proba`, not guesses
+
+- `predict` gives the class; `predict_proba` gives one column per class.
+- The column order follows `pipeline.classes_`, so keys are built by zipping
+  `classes_` with the probability row. Assuming `[0, 1]` happens to work here but
+  is fragile.
+- A DataFrame from `FeatureVectorChurn.model_dump()` has the same 9 columns and
+  order as training, so the `ColumnTransformer` selects the right features.
+- Probabilities sum to 1 but are not calibrated: `class_weight="balanced"` shifts
+  them, so they are scores rather than real churn frequencies.
+
+## Model availability is API state
+
+- No artifact in the registry → `503 "Model is not trained. Call POST
+  /model/train first."` This is a server-state error, not a validation error.
+- Malformed payloads still get `422` before the handler runs.
+- `/predict` never retrains; it only uses the loaded pipeline.
+
+## Docs examples are part of the contract
+
+- `Body(openapi_examples=...)` adds single and batch request examples;
+  `responses={200: ..., 503: ...}` adds response examples and the error.
+- Tests inspect `/openapi.json` for the example keys, so a FastAPI upgrade that
+  drops them will be noticed.
+- The old echo contract lived in Day 2–6 tests. Those assertions had to be
+  removed or rewritten when the endpoint changed; keeping them would have tested
+  a feature that no longer exists.
+
+## Observed client behaviour
+
+- Loyal client: `churn=0`, P(1)=0.138.
+- Average client: `churn=0`, P(1)=0.464 — close to the decision boundary.
+- Risky client: `churn=1`, P(1)=0.939.
+- No-autopay client: `churn=1`, P(1)=0.912.
+- The balanced model separates the obvious profiles, but the middle case shows
+  that a class label alone hides uncertainty; probabilities are useful.
+
+## Verification
+
+- 77 tests green, ruff and ty clean.
+- Live single and batch predictions matched direct pipeline output, `/docs`
+  showed request/response examples and documented `503`; port 8000 was freed.
+

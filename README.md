@@ -38,7 +38,7 @@ curl http://127.0.0.1:8000/
 | Метод | Путь | Назначение |
 | --- | --- | --- |
 | `GET` | `/` | проверка, что сервис запущен |
-| `POST` | `/predict` | принимает `FeatureVectorChurn` и возвращает его же (временный echo) |
+| `POST` | `/predict` | один клиент или батч → класс `churn` и вероятности |
 | `GET` | `/dataset/preview?n=5` | первые `n` строк датасета как `DatasetRowChurn[]` |
 | `GET` | `/dataset/info` | строки, столбцы, признаки и распределение `churn` |
 | `GET` | `/dataset/split-info` | размеры train/test и распределение `churn` в каждом |
@@ -51,6 +51,7 @@ curl http://127.0.0.1:8000/
 curl -X POST http://127.0.0.1:8000/predict \
   -H 'Content-Type: application/json' \
   -d '{"monthly_fee":19.99,"usage_hours":21.48,"support_requests":2,"account_age_months":1,"failed_payments":0,"region":"america","device_type":"mobile","payment_method":"card","autopay_enabled":1}'
+# {"churn":0,"probabilities":{"0":0.536,"1":0.464}}
 
 curl 'http://127.0.0.1:8000/dataset/preview?n=3'
 curl http://127.0.0.1:8000/dataset/info
@@ -100,6 +101,29 @@ Accuracy ниже доли класса `0` (≈ `0.80`), потому что ba
 а модель считается незагруженной. `GET /model/status` показывает состояние,
 время последнего обучения и метрики, сохранённые вместе с моделью.
 
+### Предсказание
+
+`POST /predict` принимает один `FeatureVectorChurn` или список. Ответ повторяет
+форму входа: объект → объект, массив → массив. Для каждого клиента возвращаются
+класс `churn` и вероятности `{"0": ..., "1": ...}`. Батч сохраняет порядок.
+
+Если модель ещё не обучена или не загружена, эндпоинт возвращает `503` с
+подсказкой вызвать `POST /model/train`.
+
+Проверка на разных профилях:
+
+| Профиль | `churn` | P(0) | P(1) |
+| --- | --- | --- | --- |
+| лояльный: давно, много usage, autopay | 0 | 0.862 | 0.138 |
+| средний: 1 месяц, 2 обращения | 0 | 0.536 | 0.464 |
+| рискованный: 2 месяца, 8 обращений, 3 failed payments | 1 | 0.061 | 0.939 |
+| без autopay: 6 месяцев, 4 обращения, 2 failed payments | 1 | 0.088 | 0.912 |
+
+Вероятности — выход модели с `class_weight="balanced"`, а не откалиброванная
+частота оттока.
+
+Примеры запроса и ответа также видны в Swagger UI на `/docs`.
+
 ## Проверки
 
 ```bash
@@ -114,7 +138,7 @@ uv run ty check        # проверка типов
 ```text
 main.py                  # точка входа FastAPI (uvicorn main:app)
 data/churn_dataset.csv   # тренировочный датасет (2000 строк)
-src/hw3/                 # пакет: схемы, датасет, ML-pipeline, model store
+src/hw3/                 # пакет: схемы, датасет, pipeline, prediction, model store
 tests/                   # тесты
 docs/superpowers/plans/  # планы реализации по METHODOLOGY.md
 METHODOLOGY.md           # процесс: требования -> план -> TDD -> демо
@@ -143,6 +167,7 @@ METHODOLOGY.md           # процесс: требования -> план -> T
 - Day 4: pandas-preprocessing, импутация по train и стратифицированный split 80/20.
 - Day 5: LogisticRegression pipeline (scaling + one-hot) и `POST /model/train`.
 - Day 6: joblib-сохранение модели, загрузка при старте и `GET /model/status`.
+- Day 7: реальные предсказания churn для одного клиента и батча.
 
 Дальше — по [`METHODOLOGY.md`](METHODOLOGY.md): требования → план → согласование →
 TDD по задачам → демо → проверки → итоги.
